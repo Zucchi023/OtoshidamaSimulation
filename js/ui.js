@@ -16,18 +16,21 @@
 
   // ---------- 待ち時間（演出中にタップすると早送り） ----------
   let skipping = false;
+  let fast = false; // 高速オート中
+  const speed = () => CONFIG.speed * (fast ? CONFIG.fastSpeed : 1);
+  const later = (fn, ms) => setTimeout(fn, ms / speed());
   let wake = new Set();
   const wait = (ms) =>
     new Promise((done) => {
       if (skipping) return setTimeout(done, 15);
       const finish = () => { clearTimeout(timer); wake.delete(finish); done(); };
-      const timer = setTimeout(finish, ms / CONFIG.speed);
+      const timer = later(finish, ms);
       wake.add(finish);
     });
   function skip() { skipping = true; [...wake].forEach((f) => f()); }
 
   async function countUp(node, from, to, ms) {
-    const steps = 24;
+    const steps = Math.ceil(24 / speed());
     const run = (node.countRun = (node.countRun || 0) + 1); // 続けて呼ばれたら、前の数え上げはやめる
     for (let i = 1; i <= steps && !skipping && node.countRun === run; i++) {
       node.textContent = yen(Math.round(from + (to - from) * (1 - (1 - i / steps) ** 3)));
@@ -54,6 +57,14 @@
     try { localStorage.setItem("calm", calm); } catch { /* 保存できなくても遊べる */ }
     ev.currentTarget.textContent = calmLabel();
     Sound.play("tap");
+  }
+
+  // 高速オート中は、CSSの動きも同じ倍率で速くする。ずっと動き続けるもの（後光など）はそのまま
+  function hurryAnimations() {
+    if (!fast) return;
+    for (const a of el.stage.getAnimations({ subtree: true }))
+      if (a.playbackRate !== speed() && a.effect.getTiming().iterations !== Infinity) a.playbackRate = speed();
+    requestAnimationFrame(hurryAnimations);
   }
 
   const rand = (min, max) => min + Math.random() * (max - min);
@@ -144,7 +155,7 @@
   }
 
   function guideText() {
-    if (auto) return "オートで進行中";
+    if (auto) return fast ? "高速オートで進行中" : "オートで進行中";
     if (selected >= 0) return "もう一度タップで決定！";
     if (!Logic.canAct(g)) return g.stamina ? "お店か▶を選ぼう" : "▶で年末へ進もう";
     if (endAsked) return "まだ行動できるよ。▶で年末へ";
@@ -201,7 +212,7 @@
     if (deal) dealSound();
   }
   function dealSound() {
-    if (g.hand.some((s) => !s.used && (s.card.tier === "SSR" || s.card.tier === "SR"))) setTimeout(() => Sound.play("rare"), 350);
+    if (g.hand.some((s) => !s.used && (s.card.tier === "SSR" || s.card.tier === "SR"))) later(() => Sound.play("rare"), 350);
   }
 
   // 年の初め: お小遣いをもらって行動を選べるようにする
@@ -253,14 +264,14 @@
     renderHud(false);
     renderRadar();
     moneyFx([[-slot.cost, "支払い"], [slot.earn, "かせいだ！"], [allowance, "お小遣い"]]);
-    setTimeout(() => Sound.play("coin"), 350);
+    later(() => Sound.play("coin"), 350);
     await wait(slot.cost || slot.earn ? 850 : 700);
 
     const event = Logic.happening(g);
     if (event) await happenScene(event);
     renderHand();
     busy = false;
-    setTimeout(() => { if (!busy) setChara("normal"); }, 500);
+    later(() => { if (!busy) setChara("normal"); }, 500);
   }
 
   function onNext() {
@@ -375,12 +386,21 @@
   let auto = false;
   let autoRun = 0; // 入れ直したときに前のくり返しを止めるための番号
   let autoTap = null; // ボタン待ちの画面で、オートが代わりに押す処理
-  const pause = (ms) => new Promise((done) => setTimeout(done, ms / CONFIG.speed));
+  const pause = (ms) => new Promise((done) => later(done, ms));
 
-  function setAuto(on) {
-    if (auto === on) return;
+  function setAuto(on, hurry = false) {
+    if (auto === on && fast === hurry) return;
     auto = on;
-    $("btnAuto").setAttribute("aria-pressed", on);
+    if (fast !== hurry) {
+      fast = hurry;
+      Sound.setGap(fast ? 150 : 0);
+      if (fast) {
+        [...wake].forEach((f) => f()); // ふつうの速さで待っている途中なら、すぐ次へ進む
+        hurryAnimations();
+      }
+    }
+    $("btnAuto").setAttribute("aria-pressed", on && !fast);
+    $("btnFast").setAttribute("aria-pressed", fast);
     el.stage.classList.toggle("is-auto", on);
     if (!busy) el.guide.textContent = guideText();
     if (on) autoLoop(++autoRun);
@@ -433,17 +453,19 @@
   function tapped(buttons, autoIndex = 0) {
     return new Promise((done) => {
       const readyAt = performance.now() + 250;
-      const tap = () => buttons[autoIndex].click();
+      const pick = (i) => {
+        buttons.forEach((b) => (b.onclick = null));
+        if (autoTap === tap) autoTap = null;
+        Sound.play("tap");
+        done(i);
+      };
+      const tap = () => pick(autoIndex);
       autoTap = tap;
       buttons.forEach((btn, i) => {
         btn.classList.add("show");
         btn.onclick = (ev) => {
           ev.stopPropagation();
-          if (performance.now() < readyAt) return;
-          buttons.forEach((b) => (b.onclick = null));
-          if (autoTap === tap) autoTap = null;
-          Sound.play("tap");
-          done(i);
+          if (performance.now() >= readyAt) pick(i);
         };
       });
     });
@@ -639,7 +661,7 @@
   // ---------- 結果 ----------
   async function resultScene() {
     setAuto(false);
-    $("btnAuto").hidden = true;
+    $("autoBtns").hidden = true;
     const r = Logic.rankOf(g.received);
     openOverlay("result", `<header><small>18歳までの14年間</small><h2>けっか発表</h2></header>
       <div class="rank-row"><div class="rank-chara">${Art.character(3, "happy")}</div>
@@ -685,14 +707,14 @@
       <li>初詣のお賽銭が多いほど、銀・金・虹のポチ袋が出やすくなります。</li>
       <li>お年玉の${Math.round(CONFIG.giftShare * 100)}%はお小遣いに。18歳までにもらったお年玉の合計でランクが決まります。</li></ol>
       <ul class="roles">${STATS.map((s) => `<li><i style="background:${s.color}"></i><b>${s.name}</b>${s.role}</li>`).join("")}</ul>
-      <p class="note">カードのレア度は N・R・SR・SSR の順に効果が高くなります。年齢が上がると、もらえるお小遣いも値段も上がります。お小遣いが余っても最後のランクには入らないので、使い切るのがおすすめです。残ったスタミナは次の年に持ち越せません。右下の Auto を押すと自動で進み、カードや▶を押すと止まります。演出中に画面をタップすると早送りします。</p><button class="sub-btn" id="btnHelpCalm">${calmLabel()}</button>`);
+      <p class="note">カードのレア度は N・R・SR・SSR の順に効果が高くなります。年齢が上がると、もらえるお小遣いも値段も上がります。お小遣いが余っても最後のランクには入らないので、使い切るのがおすすめです。残ったスタミナは次の年に持ち越せません。右下の Auto を押すと自動で進み、「高速」を押すとその約${CONFIG.fastSpeed}倍の速さで進みます。カードや▶を押すと止まります。演出中に画面をタップすると早送りします。</p><button class="sub-btn" id="btnHelpCalm">${calmLabel()}</button>`);
     $("btnHelpCalm").addEventListener("click", toggleCalm);
   }
 
   // ---------- 開始 ----------
   function start() {
     $("play").hidden = false;
-    $("btnAuto").hidden = false;
+    $("autoBtns").hidden = false;
     g = Logic.newGame();
     selected = -1;
     endAsked = false;
@@ -726,7 +748,8 @@
   el.overlay.addEventListener("click", (ev) => { if (!ev.target.closest("button")) skip(); });
   el.banner.addEventListener("click", skip);
   el.modal.addEventListener("click", (ev) => { if (ev.target === el.modal || ev.target.closest(".close")) closeModal(); });
-  $("btnAuto").addEventListener("click", () => { Sound.play("tap"); setAuto(!auto); });
+  $("btnAuto").addEventListener("click", () => { Sound.play("tap"); setAuto(!auto || fast); });
+  $("btnFast").addEventListener("click", () => { Sound.play("tap"); setAuto(!fast, !fast); });
   $("btnReroll").addEventListener("click", () => { setAuto(false); onReroll(); });
   $("btnShop").addEventListener("click", openShop);
   $("btnChart").addEventListener("click", openChart);

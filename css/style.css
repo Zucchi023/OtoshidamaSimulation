@@ -72,11 +72,14 @@ button:focus-visible { outline: .8cqw solid #1c6fe8; outline-offset: .6cqw; }
 .speed-slot { height: 11.5cqw; display: flex; align-items: center; }
 .reroll { height: 8cqw; padding: 0 3cqw 0 2.4cqw; border-radius: 9cqw; background: #fff; box-shadow: var(--shadow); font-size: 3.3cqw; } .reroll b { color: #8a4b00; } .reroll span { margin-right: .8cqw; }
 .reroll.off { opacity: .6; } .reroll:active { transform: scale(.95); } .reroll.shake { animation: shake .35s; }
-.auto-btn { position: absolute; right: 3cqw; bottom: calc(1.8cqw + env(safe-area-inset-bottom)); z-index: 11; display: flex; align-items: center; gap: 1.4cqw; height: 8cqw; padding: 0 3.4cqw; border-radius: 9cqw; background: #fff; box-shadow: var(--shadow); font-size: 3.8cqw; color: var(--ink2); }
-.auto-btn::before { content: ""; position: absolute; inset: -1.5cqw; }
+.auto-btns { position: absolute; right: 3cqw; bottom: calc(1.8cqw + env(safe-area-inset-bottom)); z-index: 11; display: flex; gap: 2cqw; } .auto-btns[hidden] { display: none; }
+.auto-btn { position: relative; display: flex; align-items: center; gap: 1.4cqw; height: 8cqw; padding: 0 3.4cqw; border-radius: 9cqw; background: #fff; box-shadow: var(--shadow); font-size: 3.8cqw; color: var(--ink2); }
+.auto-btn::before { content: ""; position: absolute; inset: -1.5cqw -1cqw; }
 .auto-btn i { width: 0; height: 0; border: 1.5cqw solid transparent; border-left: 2.4cqw solid; border-right: 0; }
 .auto-btn[aria-pressed="true"] { color: #fff; background: linear-gradient(90deg, #1b78cf, #7450d8); box-shadow: 0 0 0 .6cqw #fff, 0 0 4cqw rgba(80, 120, 255, .9); }
 .auto-btn[aria-pressed="true"] i { width: 3.6cqw; height: 3.6cqw; border: .7cqw solid #fff; border-right-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+.fast[aria-pressed="false"] i { box-sizing: content-box; width: 3.6cqw; height: 3cqw; border: 0; background: currentColor; clip-path: polygon(0 0, 50% 50%, 50% 0, 100% 50%, 50% 100%, 50% 50%, 0 100%); }
+.fast[aria-pressed="true"] { background: linear-gradient(90deg, #f0562b, #e0358c); box-shadow: 0 0 0 .6cqw #fff, 0 0 4cqw rgba(255, 110, 90, .9); }
 .overlay.events, .overlay.gifts, .overlay.shrine, .overlay.happen { padding-bottom: calc(12cqw + env(safe-area-inset-bottom)); }
 
 .card { position: relative; display: flex; flex-direction: column; height: 33.5cqw; padding: 0 0 1cqw; border-radius: 3.2cqw; background: #fff; box-shadow: var(--shadow); text-align: center; transition: transform .15s, filter .15s; border: .7cqw solid #fff; }

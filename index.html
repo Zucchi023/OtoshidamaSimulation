@@ -46,13 +46,16 @@
           <div class="guide" id="guide" role="status"></div>
         </div>
         <div class="hand" id="hand"></div>
-        <!-- 下の段。右端にオートのボタンが重なる。中央は倍速ボタン用に空けてある -->
+        <!-- 下の段。右側に高速とオートのボタンが重なる -->
         <div class="speed-slot"><button class="reroll" id="btnReroll"></button></div>
       </div>
     </section>
 
     <div class="overlay" id="overlay" hidden></div>
-    <button class="auto-btn" id="btnAuto" aria-pressed="false" hidden><i></i>Auto</button>
+    <div class="auto-btns" id="autoBtns" hidden>
+      <button class="auto-btn fast" id="btnFast" aria-pressed="false" aria-label="高速オート"><i></i>高速</button>
+      <button class="auto-btn" id="btnAuto" aria-pressed="false"><i></i>Auto</button>
+    </div>
     <div class="modal" id="modal" hidden></div>
     <div class="banner" id="banner" hidden></div>
   </main>

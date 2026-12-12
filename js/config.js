@@ -9,8 +9,9 @@ const CONFIG = {
   // 手札に必ず入る枚数。残りの枠はすべての行動から選ぶ
   minCards: { free: 1, earn: 1, paid: 2 },
 
-  // 演出の速さ。倍速を追加するときはこの値を 2 や 3 にする。
+  // 演出の速さ。高速オートの間は fastSpeed もかける
   speed: 1,
+  fastSpeed: 5,
 
   // オート。（上がる能力 × weight の合計）÷ スタミナ が大きいカードを選ぶ
   auto: {

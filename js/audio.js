@@ -3,6 +3,8 @@ const Sound = (() => {
   let ctx = null;
   let master = null;
   let muted = false;
+  let gap = 0; // 同じ音をこの時間（ミリ秒）より短い間隔では鳴らさない
+  const lastAt = {};
 
   // ブラウザの制限で、最初の操作のあとでないと音を出せない
   function unlock() {
@@ -81,7 +83,13 @@ const Sound = (() => {
 
   return {
     unlock,
-    play(name) { if (ctx && !muted) SOUNDS[name](); },
+    play(name) {
+      const now = performance.now();
+      if (!ctx || muted || now - (lastAt[name] ?? -Infinity) < gap) return;
+      lastAt[name] = now;
+      SOUNDS[name]();
+    },
+    setGap(ms) { gap = ms; },
     toggle() { muted = !muted; return muted; },
   };
 })();
