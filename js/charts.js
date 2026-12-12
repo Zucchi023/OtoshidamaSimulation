@@ -1,4 +1,4 @@
-// 能力の五角形グラフと、資産の折れ線グラフ
+// 能力の五角形グラフと、お小遣いの折れ線グラフ
 const Charts = (() => {
   const yen = (n) => n.toLocaleString("ja-JP");
 
@@ -33,7 +33,19 @@ const Charts = (() => {
   }
   const short = (n) => (n >= 10000 ? `${+(n / 10000).toFixed(2)}万` : yen(n));
 
-  function assets(el, g, H = 230) {
+  // 横の位置。その年の出入りを等しい間隔でならべる
+  function positions(g) {
+    const total = {}, seen = {};
+    g.history.slice(1).forEach((p) => (total[p.age] = (total[p.age] || 0) + 1));
+    return g.history.map((p, i) => {
+      if (!i) return p.age;
+      const n = (seen[p.age] = (seen[p.age] || 0) + 1);
+      const finished = g.years.some((y) => y.age === p.age);
+      return p.age + n / (finished ? total[p.age] : Math.max(18, total[p.age] + 1));
+    });
+  }
+
+  function allowance(el, g, H = 230) {
     const W = 360, L = 46, Rt = 12, T = 22, B = 34;
     const x0 = CONFIG.startAge, x1 = CONFIG.endAge + 1;
     const peak = Math.max(...g.history.map((p) => p.money), 1000);
@@ -41,7 +53,7 @@ const Charts = (() => {
     const max = Math.ceil(peak / step) * step;
     const X = (v) => L + ((v - x0) / (x1 - x0)) * (W - L - Rt);
     const Y = (v) => H - B - (v / max) * (H - T - B);
-    const pts = g.history.map((p) => [X(p.x), Y(p.money)]);
+    const pts = positions(g).map((x, i) => [X(x), Y(g.history[i].money)]);
     const line = pts.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" L");
     const last = pts[pts.length - 1];
     let grid = "";
@@ -49,8 +61,8 @@ const Charts = (() => {
       grid += `<path d="M${L},${Y(v)} H${W - Rt}" class="${v ? "c-grid" : "c-axis"}"/><text x="${L - 6}" y="${Y(v) + 4}" class="c-tick end">${short(v)}</text>`;
     for (let a = x0; a < x1; a++)
       grid += `<path d="M${X(a)},${Y(0)} v4" class="c-axis"/><text x="${X(a)}" y="${H - B + 16}" class="c-tick mid">${a}</text>`;
-    el.innerHTML = `<div class="chart-box"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="年齢ごとの資産の推移。現在${yen(g.money)}円">
-        <text x="4" y="12" class="c-tick">資産（円）</text><text x="${W - Rt}" y="${H - 4}" class="c-tick end">年齢（歳）</text>${grid}
+    el.innerHTML = `<div class="chart-box"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="年齢ごとのお小遣いの推移。現在${yen(g.money)}円">
+        <text x="4" y="12" class="c-tick">お小遣い（円）</text><text x="${W - Rt}" y="${H - 4}" class="c-tick end">年齢（歳）</text>${grid}
         <path d="M${line} L${last[0]},${Y(0)} L${pts[0][0]},${Y(0)}Z" class="c-area"/><path d="M${line}" class="c-line"/>
         <circle cx="${last[0]}" cy="${last[1]}" r="4.5" class="c-dot"/>
         <g class="c-hover" visibility="hidden"><path class="c-cross"/><circle r="4.5" class="c-dot"/></g></svg>
@@ -83,9 +95,9 @@ const Charts = (() => {
 
   function yearTable(g) {
     if (!g.years.length) return `<p class="empty">年末になると、1年ごとの記録がここに並びます。</p>`;
-    const rows = g.years.map((y) => `<tr><th scope="row">${y.age}歳</th><td>${yen(y.spent)}</td><td>${yen(y.gift)}</td><td>${yen(y.money)}</td></tr>`).join("");
-    return `<div class="table-box"><table><thead><tr><th>年齢</th><th>使った</th><th>お年玉</th><th>年末の資産</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const rows = g.years.map((y) => `<tr><th scope="row">${y.age}歳</th><td>${yen(y.earned)}</td><td>${yen(y.spent)}</td><td>${yen(y.money)}</td><td>${yen(y.gift)}</td></tr>`).join("");
+    return `<div class="table-box"><table><thead><tr><th>年齢</th><th>もらった</th><th>使った</th><th>残り</th><th>お年玉</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
-  return { radar, assets, yearTable };
+  return { radar, allowance, yearTable };
 })();

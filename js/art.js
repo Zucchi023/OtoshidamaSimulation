@@ -146,5 +146,25 @@ const Art = (() => {
       ${tree(14, 466, 1.1)}${tree(388, 466, 1.25)}</svg>`;
   }
 
-  return { character, background };
+  // 初詣の背景。夜明け前の富士山と鳥居。日の出は CSS の .sun を動かす
+  function dawn() {
+    const stars = Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 97) % 400}" cy="${(i * 53) % 300}" r="${i % 5 ? 1 : 2}" opacity="${0.4 + (i % 4) * 0.2}"/>`).join("");
+    return `<svg class="dawn-front" viewBox="0 0 400 711" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g class="stars" fill="#fff">${stars}</g>
+      <path d="M-160,560 Q60,470 150,330 L176,322 L200,332 L226,320 L250,330 Q340,470 560,560Z" fill="#33437f"/>
+      <path d="M150,330 L176,322 L200,332 L226,320 L250,330 Q262,350 276,372 L258,364 L244,384 L226,362 L206,390 L188,364 L168,384 L150,362 L126,368 Q140,348 150,330Z" fill="#e6ecff"/>
+      <path d="M-100,540 Q100,480 220,530 T500,510 V760 H-100Z" fill="#1d2755"/>
+      <g fill="#c9283f"><path d="M28,560 Q200,536 372,560 L368,580 Q200,560 32,580Z" fill="#8f1730"/><path d="M36,572 Q200,554 364,572 L362,588 Q200,572 38,588Z"/>
+        <rect x="64" y="610" width="272" height="14"/><rect x="84" y="576" width="18" height="190"/><rect x="298" y="576" width="18" height="190"/><rect x="190" y="584" width="20" height="30" fill="#ffd34d"/></g></svg>`;
+  }
+
+  // ポチ袋。色は CSS の .pochi.r-N などで決める
+  const pochi = (key) => `<div class="pochi r-${key}"><svg viewBox="0 0 130 170" aria-hidden="true">
+      <path class="p-flap" d="M0,10 Q0,0 10,0 H120 Q130,0 130,10 V24 Q65,52 0,24Z"/>
+      <g class="p-cord" fill="none" stroke-width="3.4"><path d="M0,104 H130 M0,110 H130"/><path d="M65,107 C38,78 26,94 34,104 C42,114 56,110 65,107 C92,78 104,94 96,104 C88,114 74,110 65,107Z"/><path d="M65,107 L46,134 M65,107 L84,134"/></g>
+      <circle class="p-knot" cx="65" cy="107" r="6"/>
+      <g class="p-flower" transform="translate(104,146)">${[0, 72, 144, 216, 288].map((r) => `<circle cx="0" cy="-8" r="6.5" transform="rotate(${r})"/>`).join("")}<circle r="4" fill="#ffe58a"/></g>
+    </svg><span>お年玉</span></div>`;
+
+  return { character, background, dawn, pochi };
 })();
