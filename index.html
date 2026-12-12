@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#58b8ff">
+  <meta name="description" content="5歳から18歳までの14年間、自分を育ててお年玉を集めるシミュレーションゲーム。">
+  <title>お年玉ドリーム</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='3' fill='%23e8364f'/%3E%3Ccircle cx='16' cy='14' r='5' fill='%23ffd34d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="stage" id="stage">
+    <div class="bg" id="bg"></div>
+
+    <section class="play" id="play" hidden aria-label="行動選択">
+      <div class="hud-left">
+        <div class="tile age-tile">
+          <div class="age"><b id="age">5</b>歳</div>
+          <div class="school" id="school"></div>
+          <div class="left-years" id="leftYears"></div>
+        </div>
+        <div class="tile money-tile"><span class="yen">¥</span><b id="money">0</b><span class="unit">円</span></div>
+        <div class="side-buttons">
+          <button class="round" id="btnChart"><span>📈</span>資産</button>
+          <button class="round" id="btnHelp"><span>📘</span>説明</button>
+          <button class="round" id="btnSound" aria-pressed="false"><span>🔊</span>音</button>
+        </div>
+      </div>
+      <div class="radar" id="radar"></div>
+
+      <div class="chara-wrap" id="chara"></div>
+      <div class="fx" id="fx"></div>
+
+      <div class="dock">
+        <div class="stamina-row">
+          <div class="stamina" id="stamina"></div>
+          <div class="guide" id="guide" role="status"></div>
+        </div>
+        <div class="hand" id="hand"></div>
+        <!-- 倍速・オートのボタンをあとで追加する場所 -->
+        <div class="speed-slot" id="speedSlot"></div>
+      </div>
+    </section>
+
+    <div class="overlay" id="overlay" hidden></div>
+    <div class="modal" id="modal" hidden></div>
+    <div class="banner" id="banner" hidden></div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
