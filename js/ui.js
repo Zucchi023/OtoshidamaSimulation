@@ -734,7 +734,8 @@
     $("btnTitleHelp").addEventListener("click", openHelp);
   }
 
-  document.addEventListener("pointerdown", Sound.unlock);
+  // スマホでは指を離したときにやっと音を出せるようになるため、pointerup でも試す
+  for (const type of ["pointerdown", "pointerup"]) document.addEventListener(type, Sound.unlock);
   document.addEventListener("keydown", (ev) => {
     Sound.unlock();
     if (ev.key === "Escape" && !el.modal.hidden) closeModal();
