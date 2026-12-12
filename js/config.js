@@ -12,6 +12,15 @@ const CONFIG = {
   // 演出の速さ。倍速を追加するときはこの値を 2 や 3 にする。
   speed: 1,
 
+  // オート。（上がる能力 × weight の合計）÷ スタミナ が大きいカードを選ぶ
+  auto: {
+    weight: { charm: 1, sport: 1, study: 1, people: 1, virtue: 1 },
+    maxCostRatio: 0.35, // 所持金のこの割合を超える有料行動は選ばない
+    selectWait: 550, // カードを選んでから実行するまで（ミリ秒）
+    stepWait: 450, // 次の行動に移るまで
+    resultWait: 1100, // 年末の画面で次へ進むまで
+  },
+
   // 主人公の画像を用意したら、ここにパスを書くと差し替わる（null なら自動で描いた絵）
   // 順番: 幼児 / 小学生 / 中学生 / 高校生   例: "img/child.png"
   characterImages: [null, null, null, null],

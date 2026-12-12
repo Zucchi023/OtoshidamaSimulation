@@ -94,6 +94,7 @@
   }
 
   function guideText() {
+    if (auto) return "オートで進行中";
     if (selected >= 0) return "もう一度タップで決定！";
     if (!Logic.canAct(g)) return "▶で年末へ進もう";
     if (endAsked) return "まだ行動できるよ。▶で年末へ";
@@ -196,6 +197,46 @@
       return;
     }
     endYear();
+  }
+
+  // ---------- オート ----------
+  let auto = false;
+  let autoRun = 0; // 入れ直したときに前のくり返しを止めるための番号
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms / CONFIG.speed));
+
+  function setAuto(on) {
+    if (auto === on) return;
+    auto = on;
+    $("btnAuto").setAttribute("aria-pressed", on);
+    el.stage.classList.toggle("is-auto", on);
+    if (!busy) el.guide.textContent = guideText();
+    if (on) autoLoop(++autoRun);
+  }
+
+  async function autoLoop(run) {
+    const { selectWait, stepWait, resultWait } = CONFIG.auto;
+    const active = () => auto && run === autoRun;
+    const ready = () => active() && !busy && el.modal.hidden; // 小窓を開いている間は待つ
+    while (active()) {
+      const btn = el.overlay.querySelector(".main-btn.show");
+      if (btn) {
+        await pause(resultWait);
+        if (active() && btn.isConnected) btn.click();
+        await pause(100);
+      } else if (!ready()) {
+        await pause(100);
+      } else {
+        const i = Logic.autoPick(g);
+        if (i >= 0 && selected !== i) onCard(i);
+        await pause(i >= 0 ? selectWait : stepWait);
+        if (!ready()) continue;
+        if (i < 0) endYear();
+        else if (selected === i) {
+          await onCard(i);
+          await pause(stepWait);
+        }
+      }
+    }
   }
 
   // ---------- 年末 ----------
@@ -312,6 +353,8 @@
 
   // ---------- 結果 ----------
   async function resultScene() {
+    setAuto(false);
+    $("btnAuto").hidden = true;
     const r = Logic.rankOf(g.money);
     openOverlay("result", `<header><small>18歳までの14年間</small><h2>けっか発表</h2></header>
       <div class="rank-row"><div class="rank-chara">${Art.character(3, "happy")}</div>
@@ -354,12 +397,13 @@
     openModal("あそびかた", `<ol class="steps"><li>1年にスタミナは${CONFIG.maxStamina}つ。カードを選び、もう一度タップすると実行します。</li>
       <li>▶で年末へ。成績や大会の結果でお年玉が増減します。</li><li>お年玉をもらって次の年へ。18歳までにいくら貯まるかな？</li></ol>
       <ul class="roles">${STATS.map((s) => `<li><i style="background:${s.color}"></i><b>${s.name}</b>${s.role}</li>`).join("")}</ul>
-      <p class="note">カードのレア度は N・R・SR・SSR の順に効果が高くなります。有料の行動は、年齢が上がると費用も上がります。残ったスタミナは次の年に持ち越せません。</p>`);
+      <p class="note">カードのレア度は N・R・SR・SSR の順に効果が高くなります。有料の行動は、年齢が上がると費用も上がります。残ったスタミナは次の年に持ち越せません。右下の Auto を押すと自動で進みます。カードか▶を押すと止まります。</p>`);
   }
 
   // ---------- 開始 ----------
   function start() {
     $("play").hidden = false;
+    $("btnAuto").hidden = false;
     g = Logic.newGame();
     selected = -1;
     busy = false;
@@ -384,6 +428,7 @@
     if (ev.key === "Escape" && !el.modal.hidden) closeModal();
   });
   el.hand.addEventListener("click", (ev) => {
+    if (ev.target.closest("button")) setAuto(false); // 自分で操作したらオートを止める
     if (ev.target.closest("#btnNext")) return onNext();
     const card = ev.target.closest(".card");
     if (card) onCard(+card.dataset.i);
@@ -391,6 +436,7 @@
   el.overlay.addEventListener("click", (ev) => { if (!ev.target.closest("button")) skip(); });
   el.banner.addEventListener("click", skip);
   el.modal.addEventListener("click", (ev) => { if (ev.target === el.modal || ev.target.closest(".close")) closeModal(); });
+  $("btnAuto").addEventListener("click", () => { Sound.play("tap"); setAuto(!auto); });
   $("btnChart").addEventListener("click", openChart);
   $("btnHelp").addEventListener("click", openHelp);
   $("btnSound").addEventListener("click", (ev) => {

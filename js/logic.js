@@ -77,6 +77,20 @@ const Logic = (() => {
 
   const canAct = (g) => g.hand.some((slot) => !blockReason(g, slot));
 
+  // オートで実行するカードの番号。選べるものがなければ -1
+  function autoPick(g) {
+    const { weight, maxCostRatio } = CONFIG.auto;
+    let best = -1;
+    let bestScore = 0;
+    g.hand.forEach((slot, i) => {
+      if (blockReason(g, slot) || slot.cost > g.money * maxCostRatio) return;
+      const gain = Object.entries(slot.card.up).reduce((sum, [k, v]) => sum + v * weight[k], 0);
+      const score = gain / slot.card.stamina;
+      if (score > bestScore) { best = i; bestScore = score; }
+    });
+    return best;
+  }
+
   function act(g, slot) {
     if (blockReason(g, slot)) return false;
     slot.used = true;
@@ -159,5 +173,5 @@ const Logic = (() => {
 
   const rankOf = (money) => CONFIG.ranks.find((r) => money >= r.min);
 
-  return { newGame, act, canAct, blockReason, yearEvents, receiveGifts, nextYear, rankOf, stageOf, schoolOf };
+  return { newGame, act, canAct, autoPick, blockReason, yearEvents, receiveGifts, nextYear, rankOf, stageOf, schoolOf };
 })();
